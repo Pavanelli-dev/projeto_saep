@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAEP — Gestão de Estoque</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <span>🏗️</span>
+    <span>SAEP <span class="accent">/ Estoque</span></span>
+  </div>
+  <div class="topbar-user">
+    Olá, <strong id="userName">...</strong>
+    <button class="btn-logout" onclick="doLogout()">Sair</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="container">
+    <div class="page-header">
+      <h1>📊 Gestão de Estoque</h1>
+      <a href="/pages/dashboard.html" class="back-link">← Voltar ao painel</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+
+      <!-- Painel de movimentação -->
+      <div class="card">
+        <div class="card-header"><h2>Nova Movimentação</h2></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="produtoSel">Produto *</label>
+            <select class="form-control" id="produtoSel" onchange="onProdutoChange()">
+              <option value="">Selecione o produto…</option>
+            </select>
+            <div class="field-error" id="produtoSelErr"></div>
+          </div>
+
+          <!-- Info do produto selecionado -->
+          <div id="produtoInfo" style="display:none;background:var(--sand);border-radius:var(--radius);padding:12px;margin-bottom:12px;font-size:13px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+              <span style="color:var(--muted)">Quantidade atual:</span> <strong id="infoQtd">—</strong>
+              <span style="color:var(--muted)">Estoque mínimo:</span>  <strong id="infoMin">—</strong>
+              <span style="color:var(--muted)">Unidade:</span>         <strong id="infoUnd">—</strong>
+              <span style="color:var(--muted)">Validade:</span>        <strong id="infoVal">—</strong>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Tipo de Movimentação *</label>
+            <div style="display:flex;gap:10px;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="radio" name="tipo" value="entrada" id="tipoEntrada"> Entrada
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="radio" name="tipo" value="saida" id="tipoSaida"> Saída
+              </label>
+            </div>
+            <div class="field-error" id="tipoErr"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="quantidade">Quantidade *</label>
+            <input class="form-control" type="number" id="quantidade" min="0.01" step="0.01" placeholder="0">
+            <div class="field-error" id="quantidadeErr"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="dataMov">Data da Movimentação *</label>
+            <input class="form-control" type="date" id="dataMov">
+            <div class="field-error" id="dataMovErr"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="observacao">Observação</label>
+            <input class="form-control" type="text" id="observacao" placeholder="Ex: Fornecedor, cliente, nota fiscal…">
+          </div>
+
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="registrarMov()">
+            Registrar Movimentação
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de produtos ordenada (Bubble Sort) -->
+      <div class="card">
+        <div class="card-header"><h2>Posição de Estoque</h2><small style="color:var(--muted);font-size:11px;">ordenado por nome (Bubble Sort)</small></div>
+        <div class="card-body" style="padding:0;">
+          <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Qtd</th>
+                  <th>Mín</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="estoqueBody">
+                <tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted);">Carregando…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico de movimentações -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-header"><h2>Histórico de Movimentações</h2></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Produto</th>
+                <th>Tipo</th>
+                <th>Quantidade</th>
+                <th>Data</th>
+                <th>Responsável</th>
+                <th>Observação</th>
+              </tr>
+            </thead>
+            <tbody id="historicoBody">
+              <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--muted);">Carregando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Alerta de estoque crítico -->
+<div class="modal-overlay" id="alertaOverlay">
+  <div class="modal" style="max-width:420px;border-top-color:var(--warn);">
+    <div class="modal-header">
+      <h3>⚠️ Alerta de Estoque</h3>
+      <button class="btn-close" onclick="document.getElementById('alertaOverlay').classList.remove('open')">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="alertaMsg" style="font-size:14px;line-height:1.6;"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="document.getElementById('alertaOverlay').classList.remove('open')">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+<script src="/js/utils.js"></script>
+<script>
+let produtos = [];
+
+async function init() {
+  const user = await checkAuth();
+  if (!user) return;
+  document.getElementById('userName').textContent = user.nome;
+
+  // data padrão = hoje
+  document.getElementById('dataMov').value = new Date().toISOString().split('T')[0];
+
+  await Promise.all([carregarProdutos(), carregarHistorico()]);
+}
+
+async function carregarProdutos() {
+  const res = await fetch('/api/produtos');
+  produtos = await res.json();
+
+  // Popula select
+  const sel = document.getElementById('produtoSel');
+  sel.innerHTML = '<option value="">Selecione o produto…</option>' +
+    produtos.map(p => `<option value="${p.id}">${p.nome} (${p.unidade_medida})</option>`).join('');
+
+  // Tabela posição — usa Bubble Sort
+  const ordenados = bubbleSort(produtos, 'nome');
+  const tbody = document.getElementById('estoqueBody');
+  tbody.innerHTML = ordenados.map(p => {
+    const baixo = p.quantidade < p.estoque_minimo;
+    const badge = baixo
+      ? `<span class="badge badge-danger">Crítico</span>`
+      : `<span class="badge badge-ok">Normal</span>`;
+    return `<tr>
+      <td><strong>${p.nome}</strong></td>
+      <td class="${baixo ? 'qty-low' : 'qty-ok'}">${p.quantidade} ${p.unidade_medida}</td>
+      <td>${p.estoque_minimo}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function carregarHistorico() {
+  const res = await fetch('/api/movimentacoes');
+  const movs = await res.json();
+  const tbody = document.getElementById('historicoBody');
+  if (!movs.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--muted);">Nenhuma movimentação registrada.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = movs.map(m => `<tr>
+    <td style="color:var(--muted);font-size:12px;">${m.id}</td>
+    <td><strong>${m.produto_nome}</strong></td>
+    <td><span class="badge badge-${m.tipo}">${m.tipo === 'entrada' ? '↑ Entrada' : '↓ Saída'}</span></td>
+    <td>${m.quantidade}</td>
+    <td>${formatDate(m.data_movimentacao)}</td>
+    <td>${m.usuario_nome}</td>
+    <td style="color:var(--muted)">${m.observacao || '—'}</td>
+  </tr>`).join('');
+}
+
+function onProdutoChange() {
+  const id = parseInt(document.getElementById('produtoSel').value);
+  const p = produtos.find(x => x.id === id);
+  const info = document.getElementById('produtoInfo');
+  if (!p) { info.style.display = 'none'; return; }
+  info.style.display = 'block';
+  document.getElementById('infoQtd').textContent = `${p.quantidade} ${p.unidade_medida}`;
+  document.getElementById('infoMin').textContent = `${p.estoque_minimo} ${p.unidade_medida}`;
+  document.getElementById('infoUnd').textContent = p.unidade_medida;
+  document.getElementById('infoVal').textContent = formatDate(p.validade);
+}
+
+async function registrarMov() {
+  // Validação
+  let ok = true;
+  ['produtoSel','quantidade','dataMov'].forEach(f => {
+    document.getElementById(f).classList.remove('error');
+    const e = document.getElementById(f + 'Err');
+    if (e) e.textContent = '';
+  });
+  document.getElementById('tipoErr').textContent = '';
+
+  const produtoId = document.getElementById('produtoSel').value;
+  const tipo = document.querySelector('input[name="tipo"]:checked')?.value;
+  const quantidade = document.getElementById('quantidade').value;
+  const dataMov = document.getElementById('dataMov').value;
+
+  if (!produtoId) { setFieldError('produtoSel', 'Selecione um produto'); ok = false; }
+  if (!tipo) { document.getElementById('tipoErr').textContent = 'Selecione o tipo'; ok = false; }
+  if (!quantidade || Number(quantidade) <= 0) { setFieldError('quantidade', 'Informe uma quantidade válida'); ok = false; }
+  if (!dataMov) { setFieldError('dataMov', 'Informe a data'); ok = false; }
+  if (!ok) return;
+
+  const payload = {
+    produto_id: parseInt(produtoId),
+    tipo,
+    quantidade: Number(quantidade),
+    data_movimentacao: dataMov,
+    observacao: document.getElementById('observacao').value.trim()
+  };
+
+  const res = await fetch('/api/movimentacoes', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+
+  if (res.ok) {
+    showToast('Movimentação registrada com sucesso!', 'success');
+    // Alerta de estoque baixo
+    if (data.alerta) {
+      document.getElementById('alertaMsg').textContent = data.alerta;
+      document.getElementById('alertaOverlay').classList.add('open');
+    }
+    // Reset form
+    document.getElementById('produtoSel').value = '';
+    document.getElementById('quantidade').value = '';
+    document.getElementById('observacao').value = '';
+    document.querySelectorAll('input[name="tipo"]').forEach(r => r.checked = false);
+    document.getElementById('produtoInfo').style.display = 'none';
+    await Promise.all([carregarProdutos(), carregarHistorico()]);
+  } else {
+    showToast(data.error, 'danger');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

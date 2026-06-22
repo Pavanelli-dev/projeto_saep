@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAEP — Cadastro de Produtos</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <span>🏗️</span>
+    <span>SAEP <span class="accent">/ Produtos</span></span>
+  </div>
+  <div class="topbar-user">
+    Olá, <strong id="userName">...</strong>
+    <button class="btn-logout" onclick="doLogout()">Sair</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="container">
+    <div class="page-header">
+      <h1>📦 Cadastro de Produtos</h1>
+      <a href="/pages/dashboard.html" class="back-link">← Voltar ao painel</a>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="search-bar">
+          <input class="form-control" type="text" id="searchInput" placeholder="Buscar produto ou categoria…">
+          <button class="btn btn-secondary" onclick="buscar()">Buscar</button>
+          <button class="btn btn-secondary" onclick="limparBusca()">Limpar</button>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModal()">＋ Novo Produto</button>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table id="tabelaProdutos">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nome</th>
+                <th>Categoria</th>
+                <th>Unidade</th>
+                <th>Quantidade</th>
+                <th>Estoque Mín.</th>
+                <th>Validade</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabelaBody">
+              <tr><td colspan="8" class="empty-state"><div class="es-icon">⏳</div>Carregando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal produto -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Novo Produto</h3>
+      <button class="btn-close" onclick="fecharModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="produtoForm" onsubmit="return false;">
+        <input type="hidden" id="produtoId">
+        <div class="form-grid-2">
+          <div class="form-group" style="grid-column:1/-1">
+            <label for="nome">Nome do Produto *</label>
+            <input class="form-control" type="text" id="nome" placeholder="Ex: Cimento CP-II 50kg">
+            <div class="field-error" id="nomeErr"></div>
+          </div>
+          <div class="form-group">
+            <label for="categoria">Categoria *</label>
+            <select class="form-control" id="categoria">
+              <option value="">Selecione…</option>
+              <option>Cimento</option>
+              <option>Argamassa</option>
+              <option>Tinta</option>
+              <option>Agregado</option>
+              <option>Alvenaria</option>
+              <option>Ferragem</option>
+              <option>Hidráulica</option>
+              <option>Elétrica</option>
+              <option>Acabamento</option>
+              <option>Outros</option>
+            </select>
+            <div class="field-error" id="categoriaErr"></div>
+          </div>
+          <div class="form-group">
+            <label for="unidade_medida">Unidade de Medida *</label>
+            <select class="form-control" id="unidade_medida">
+              <option value="">Selecione…</option>
+              <option>Saco</option>
+              <option>Lata</option>
+              <option>m³</option>
+              <option>m²</option>
+              <option>Barra</option>
+              <option>Peça</option>
+              <option>Rolo</option>
+              <option>Milheiro</option>
+              <option>Kg</option>
+              <option>Litro</option>
+              <option>Unidade</option>
+            </select>
+            <div class="field-error" id="unidade_medidaErr"></div>
+          </div>
+          <div class="form-group">
+            <label for="quantidade">Quantidade Inicial</label>
+            <input class="form-control" type="number" id="quantidade" min="0" step="0.01" value="0">
+            <div class="field-error" id="quantidadeErr"></div>
+          </div>
+          <div class="form-group">
+            <label for="estoque_minimo">Estoque Mínimo *</label>
+            <input class="form-control" type="number" id="estoque_minimo" min="0" step="0.01" value="0">
+            <div class="field-error" id="estoque_minimoErr"></div>
+          </div>
+          <div class="form-group">
+            <label for="validade">Validade (opcional)</label>
+            <input class="form-control" type="date" id="validade">
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label for="descricao">Descrição</label>
+            <input class="form-control" type="text" id="descricao" placeholder="Descrição ou observação">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarProduto()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmação exclusão -->
+<div class="modal-overlay" id="deleteOverlay">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h3>Confirmar Exclusão</h3>
+      <button class="btn-close" onclick="fecharDelete()">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Deseja realmente excluir o produto <strong id="deleteNome"></strong>?<br>
+      Esta ação não pode ser desfeita.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharDelete()">Cancelar</button>
+      <button class="btn btn-primary" style="background:var(--danger);" onclick="confirmarDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+<script src="/js/utils.js"></script>
+<script>
+let produtos = [];
+let deleteId = null;
+
+async function init() {
+  const user = await checkAuth();
+  if (!user) return;
+  document.getElementById('userName').textContent = user.nome;
+  await carregarProdutos();
+}
+
+async function carregarProdutos(busca = '') {
+  const url = busca ? `/api/produtos?busca=${encodeURIComponent(busca)}` : '/api/produtos';
+  const res = await fetch(url);
+  produtos = await res.json();
+  renderTabela(produtos);
+}
+
+function renderTabela(lista) {
+  const tbody = document.getElementById('tabelaBody');
+  if (!lista.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="es-icon">📭</div>Nenhum produto encontrado.</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = lista.map((p, i) => {
+    const baixo = p.quantidade < p.estoque_minimo;
+    const badge = baixo
+      ? `<span class="badge badge-danger">⚠ Crítico</span>`
+      : `<span class="badge badge-ok">OK</span>`;
+    const qtyClass = baixo ? 'qty-low' : 'qty-ok';
+    return `<tr>
+      <td style="color:var(--muted);font-size:12px;">${p.id}</td>
+      <td><strong>${p.nome}</strong>${p.descricao ? `<br><small style="color:var(--muted)">${p.descricao}</small>` : ''}</td>
+      <td>${p.categoria}</td>
+      <td>${p.unidade_medida}</td>
+      <td class="${qtyClass}">${p.quantidade} ${badge}</td>
+      <td>${p.estoque_minimo}</td>
+      <td>${formatDate(p.validade)}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn btn-secondary btn-sm" onclick="editarProduto(${p.id})">✏️ Editar</button>
+          <button class="btn btn-sm" style="background:#FADBD8;color:var(--danger);" onclick="abrirDelete(${p.id},'${p.nome.replace(/'/g,"\\'")}')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function buscar() {
+  const t = document.getElementById('searchInput').value.trim();
+  carregarProdutos(t);
+}
+function limparBusca() {
+  document.getElementById('searchInput').value = '';
+  carregarProdutos();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+});
+
+function abrirModal(id = null) {
+  clearErrors('produtoForm');
+  document.getElementById('produtoForm').reset();
+  document.getElementById('produtoId').value = '';
+  document.getElementById('modalTitle').textContent = 'Novo Produto';
+  document.getElementById('quantidade').value = 0;
+  document.getElementById('estoque_minimo').value = 0;
+  if (id) {
+    const p = produtos.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('modalTitle').textContent = 'Editar Produto';
+    document.getElementById('produtoId').value = p.id;
+    document.getElementById('nome').value = p.nome;
+    document.getElementById('categoria').value = p.categoria;
+    document.getElementById('unidade_medida').value = p.unidade_medida;
+    document.getElementById('quantidade').value = p.quantidade;
+    document.getElementById('estoque_minimo').value = p.estoque_minimo;
+    document.getElementById('validade').value = p.validade || '';
+    document.getElementById('descricao').value = p.descricao || '';
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function fecharModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function editarProduto(id) { abrirModal(id); }
+
+function validarForm() {
+  let ok = true;
+  clearErrors('produtoForm');
+  const nome = document.getElementById('nome').value.trim();
+  const cat  = document.getElementById('categoria').value;
+  const und  = document.getElementById('unidade_medida').value;
+  const qtd  = document.getElementById('quantidade').value;
+  const emin = document.getElementById('estoque_minimo').value;
+  if (!nome) { setFieldError('nome', 'Nome é obrigatório'); ok = false; }
+  if (!cat)  { setFieldError('categoria', 'Selecione uma categoria'); ok = false; }
+  if (!und)  { setFieldError('unidade_medida', 'Selecione a unidade'); ok = false; }
+  if (qtd === '' || isNaN(qtd) || Number(qtd) < 0) { setFieldError('quantidade', 'Informe uma quantidade válida'); ok = false; }
+  if (emin === '' || isNaN(emin) || Number(emin) < 0) { setFieldError('estoque_minimo', 'Informe o estoque mínimo'); ok = false; }
+  return ok;
+}
+
+async function salvarProduto() {
+  if (!validarForm()) return;
+  const id = document.getElementById('produtoId').value;
+  const payload = {
+    nome:          document.getElementById('nome').value.trim(),
+    categoria:     document.getElementById('categoria').value,
+    unidade_medida:document.getElementById('unidade_medida').value,
+    quantidade:    Number(document.getElementById('quantidade').value),
+    estoque_minimo:Number(document.getElementById('estoque_minimo').value),
+    validade:      document.getElementById('validade').value || null,
+    descricao:     document.getElementById('descricao').value.trim()
+  };
+  const url    = id ? `/api/produtos/${id}` : '/api/produtos';
+  const method = id ? 'PUT' : 'POST';
+  const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (res.ok) {
+    showToast(data.message, 'success');
+    fecharModal();
+    await carregarProdutos();
+  } else {
+    showToast(data.error, 'danger');
+  }
+}
+
+function abrirDelete(id, nome) {
+  deleteId = id;
+  document.getElementById('deleteNome').textContent = nome;
+  document.getElementById('deleteOverlay').classList.add('open');
+}
+function fecharDelete() { document.getElementById('deleteOverlay').classList.remove('open'); deleteId = null; }
+
+async function confirmarDelete() {
+  if (!deleteId) return;
+  const res = await fetch(`/api/produtos/${deleteId}`, { method: 'DELETE' });
+  const data = await res.json();
+  fecharDelete();
+  if (res.ok) { showToast(data.message, 'success'); await carregarProdutos(); }
+  else showToast(data.error, 'danger');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAEP — Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <span>🏗️</span>
+    <span>SAEP <span class="accent">/ Almoxarifado</span></span>
+  </div>
+  <div class="topbar-user">
+    Olá, <strong id="userName">...</strong>
+    <button class="btn-logout" onclick="doLogout()">Sair</button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="container">
+    <div class="page-header" style="margin-bottom:28px;">
+      <h1>Painel Principal</h1>
+    </div>
+
+    <!-- Resumo -->
+    <div class="dash-grid" id="dashCards">
+      <div class="dash-card">
+        <div class="dc-label">Total de Produtos</div>
+        <div class="dc-value" id="totalProdutos">—</div>
+        <div class="dc-sub">cadastrados no sistema</div>
+      </div>
+      <div class="dash-card warn">
+        <div class="dc-label">Estoque Crítico</div>
+        <div class="dc-value" id="totalCritico">—</div>
+        <div class="dc-sub">abaixo do mínimo</div>
+      </div>
+      <div class="dash-card ok">
+        <div class="dc-label">Movimentações</div>
+        <div class="dc-value" id="totalMov">—</div>
+        <div class="dc-sub">registradas</div>
+      </div>
+    </div>
+
+    <!-- Alertas de estoque crítico -->
+    <div id="alertasEstoque"></div>
+
+    <!-- Navegação -->
+    <div class="nav-tiles">
+      <a href="/pages/produtos.html" class="nav-tile">
+        <div class="nt-icon">📦</div>
+        <h3>Cadastro de Produtos</h3>
+        <p>Adicionar, editar e remover produtos do catálogo</p>
+      </a>
+      <a href="/pages/estoque.html" class="nav-tile">
+        <div class="nt-icon">📊</div>
+        <h3>Gestão de Estoque</h3>
+        <p>Registrar entradas e saídas, ver histórico de movimentações</p>
+      </a>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toasts"></div>
+
+<script src="/js/utils.js"></script>
+<script>
+(async () => {
+  // Verifica autenticação
+  try {
+    const r = await fetch('/api/me');
+    if (!r.ok) { window.location.href = '/pages/login.html'; return; }
+    const d = await r.json();
+    document.getElementById('userName').textContent = d.nome;
+  } catch { window.location.href = '/pages/login.html'; return; }
+
+  // Carrega resumo
+  const produtos = await (await fetch('/api/produtos')).json();
+  const movs     = await (await fetch('/api/movimentacoes')).json();
+
+  document.getElementById('totalProdutos').textContent = produtos.length;
+  document.getElementById('totalMov').textContent = movs.length;
+
+  const criticos = produtos.filter(p => p.quantidade < p.estoque_minimo);
+  document.getElementById('totalCritico').textContent = criticos.length;
+
+  if (criticos.length > 0) {
+    const el = document.getElementById('alertasEstoque');
+    el.innerHTML = `
+      <div style="background:#FDEBD0;border:1px solid #F0A500;border-left:4px solid #E8A020;border-radius:8px;padding:16px 20px;margin-bottom:24px;">
+        <strong style="color:#7D5A00;">⚠️ Atenção — Produtos com estoque abaixo do mínimo:</strong>
+        <ul style="margin:8px 0 0 18px;color:#7D5A00;font-size:13px;">
+          ${criticos.map(p => `<li>${p.nome} — ${p.quantidade} ${p.unidade_medida} (mínimo: ${p.estoque_minimo})</li>`).join('')}
+        </ul>
+      </div>`;
+  }
+})();
+
+async function doLogout() {
+  await fetch('/api/logout', { method: 'POST' });
+  window.location.href = '/pages/login.html';
+}
+</script>
+</body>
+</html>
